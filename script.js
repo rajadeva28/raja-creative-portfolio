@@ -1,14 +1,164 @@
 const portfolioProjects = [{"id": 1, "brand": "Devria Sweets", "title": "Logo & Brand Identity", "category": "Branding", "description": "A warm identity system for a sweets brand, built around a distinctive monogram and a soft, inviting palette.", "image": "assets/work-01.jpg"}, {"id": 2, "brand": "Devria Sweets", "title": "Business Card", "category": "Print Design", "description": "A two-sided business card layout combining the brand mark, contact information and illustrated details.", "image": "assets/work-02.jpg"}, {"id": 3, "brand": "Devria Sweets", "title": "Thank You Card", "category": "Print Design", "description": "A branded thank-you card designed to extend the customer experience beyond the purchase.", "image": "assets/work-03.jpg"}, {"id": 4, "brand": "Devron Technologies", "title": "Corporate Flyer", "category": "Advertising", "description": "A corporate promotional flyer presenting software, mobile app, web and IT support services.", "image": "assets/work-04.jpg"}, {"id": 5, "brand": "Devron Technologies", "title": "Letterhead", "category": "Print Design", "description": "A clean stationery layout with a strong header, footer and structured contact details.", "image": "assets/work-05.jpg"}, {"id": 6, "brand": "Devria Sweets", "title": "Invoice Design", "category": "Print Design", "description": "A branded bill layout with clear item rows, totals and payment information.", "image": "assets/work-06.jpg"}, {"id": 7, "brand": "Devria Sweets", "title": "Menu Design", "category": "Advertising", "description": "A product menu presenting sweets, savouries, cakes and drinks with pricing and product imagery.", "image": "assets/work-07.jpg"}, {"id": 8, "brand": "Devria Sweets", "title": "Promotional Banner", "category": "Advertising", "description": "A promotional banner highlighting product quality, freshness and ordering information.", "image": "assets/work-08.jpg"}, {"id": 9, "brand": "Devron Solutions", "title": "Corporate Banner", "category": "Branding", "description": "A technology brand banner built around a bold symbol, service icons and a clear value proposition.", "image": "assets/work-09.jpg"}];
-const grid = document.querySelector('#work-grid');
-const dialog = document.querySelector('#project-dialog');
-const dialogImage = document.querySelector('#dialog-image');
-const dialogTitle = document.querySelector('#dialog-title');
-const dialogCategory = document.querySelector('#dialog-category');
-const dialogDescription = document.querySelector('#dialog-description');
-const dialogCounter = document.querySelector('#dialog-counter');
+
+/* ==========================================================================
+   Helpers
+   ========================================================================== */
+const root = document.documentElement;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = window.matchMedia('(pointer: fine)').matches;
+const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+const smooth = t => t * t * (3 - 2 * t);
+
+/* ==========================================================================
+   1. INTRO — scroll / swipe / key to enter.
+      Drives --p (intro progress) and --q (hero reveal) on <html>.
+      The page can never rest half-open: it magnetically settles to open or closed.
+   ========================================================================== */
+(() => {
+  const intro = document.querySelector('#name-intro');
+  const skip = document.querySelector('#intro-skip');
+  const cue = document.querySelector('#intro-cue');
+
+  const open = () => {
+    root.classList.remove('intro-pending');
+    root.classList.add('intro-done');
+    root.style.removeProperty('--p');
+    root.style.removeProperty('--q');
+    intro?.remove();
+    window.scrollTo(0, 0);
+  };
+  const apply = p => {
+    root.style.setProperty('--p', p.toFixed(4));
+    root.style.setProperty('--q', smooth(clamp((p - 0.22) / 0.78)).toFixed(4));
+  };
+
+  window.__introReady = true;
+  if (!intro || reducedMotion) { open(); return; }
+
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
+
+  let target = 0, current = 0, last = performance.now(), idle = 0, finished = false;
+
+  const settle = () => { target = target >= 0.15 ? 1 : 0; wake(); };
+  const nudge = delta => {
+    if (finished) return;
+    target = clamp(target + delta);
+    clearTimeout(idle);
+    idle = setTimeout(settle, 650);
+    wake();
+  };
+  const jumpOpen = () => { clearTimeout(idle); target = 1; wake(); };
+
+  let running = false;
+  function wake() { if (!running && !finished) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    current += (target - current) * (1 - Math.exp(-dt * (target === 1 ? 6.5 : 9)));
+    if (Math.abs(target - current) < 0.0006) current = target;
+    apply(current);
+    if (current >= 0.999) { finished = true; cleanup(); open(); return; }
+    if (current === target) { running = false; return; }
+    requestAnimationFrame(tick);
+  }
+
+  /* wheel / trackpad */
+  const onWheel = e => {
+    e.preventDefault();
+    const unit = e.deltaMode === 1 ? 32 : 1;
+    nudge(clamp(e.deltaY * unit, -140, 140) / 620);
+  };
+  /* touch swipe */
+  let touchY = null;
+  const onTouchStart = e => { touchY = e.touches[0].clientY; };
+  const onTouchMove = e => {
+    if (touchY === null) return;
+    e.preventDefault();
+    const y = e.touches[0].clientY;
+    nudge((touchY - y) / (window.innerHeight * 0.62));
+    touchY = y;
+  };
+  const onTouchEnd = () => { touchY = null; clearTimeout(idle); idle = setTimeout(settle, 120); };
+  /* keyboard */
+  const onKey = e => {
+    if (['ArrowDown', 'PageDown', ' ', 'Enter', 'End'].includes(e.key)) { e.preventDefault(); jumpOpen(); }
+    else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); nudge(-0.3); }
+  };
+
+  intro.addEventListener('wheel', onWheel, { passive: false });
+  intro.addEventListener('touchstart', onTouchStart, { passive: true });
+  intro.addEventListener('touchmove', onTouchMove, { passive: false });
+  intro.addEventListener('touchend', onTouchEnd, { passive: true });
+  intro.addEventListener('touchcancel', onTouchEnd, { passive: true });
+  window.addEventListener('keydown', onKey);
+  skip?.addEventListener('click', jumpOpen);
+  cue?.addEventListener('click', jumpOpen);
+  function cleanup() { window.removeEventListener('keydown', onKey); }
+
+  apply(0);
+})();
+
+/* ==========================================================================
+   2. PORTRAIT — real 3D scene: pointer / drag tilt, idle sway, scroll depth
+   ========================================================================== */
+(() => {
+  const scene = document.querySelector('#portrait-scene');
+  const hero = document.querySelector('.hero');
+  if (!scene || !hero) return;
+
+  let tx = 0, ty = 0, cx = 0, cy = 0, engaged = 0, visible = true, running = false;
+
+  const setTarget = (event) => {
+    const r = scene.getBoundingClientRect();
+    const nx = clamp((event.clientX - r.left) / r.width, 0, 1) - .5;
+    const ny = clamp((event.clientY - r.top) / r.height, 0, 1) - .5;
+    tx = nx; ty = ny; engaged = 1;
+    wake();
+  };
+  const release = () => { tx = 0; ty = 0; engaged = 0; wake(); };
+  if (!reducedMotion) {
+    scene.addEventListener('pointermove', setTarget);
+    scene.addEventListener('pointerleave', release);
+    scene.addEventListener('pointerup', release);
+    scene.addEventListener('pointercancel', release);
+  }
+
+  const io = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; if (visible) wake(); }, { threshold: 0 });
+  io.observe(hero);
+  window.addEventListener('scroll', () => wake(), { passive: true });
+
+  function wake() { if (!running && visible) { running = true; requestAnimationFrame(frame); } }
+  function frame(now) {
+    running = false;
+    if (!visible) return;
+    const t = now / 1000;
+    const introOpen = !root.classList.contains('intro-pending');
+    const sway = reducedMotion || !introOpen ? 0 : Math.sin(t * 0.75) * 6.5 * (1 - engaged * 0.75);
+    const bob  = reducedMotion || !introOpen ? 0 : Math.cos(t * 0.55) * 1.8 * (1 - engaged * 0.75);
+    cx += (tx - cx) * 0.09;
+    cy += (ty - cy) * 0.09;
+
+    const hs = clamp(window.scrollY / Math.max(1, hero.offsetHeight * 0.9));
+    scene.style.setProperty('--tilt-y', `${(cx * 24 + sway).toFixed(2)}deg`);
+    scene.style.setProperty('--tilt-x', `${(-cy * 18 + bob).toFixed(2)}deg`);
+    scene.style.setProperty('--move-x', `${(cx * 14).toFixed(2)}px`);
+    scene.style.setProperty('--move-y', `${(cy * 10).toFixed(2)}px`);
+    scene.style.setProperty('--px', (cx * 2 + sway / 6.5 * .6).toFixed(3));
+    scene.style.setProperty('--py', (cy * 2).toFixed(3));
+    root.style.setProperty('--hs', hs.toFixed(3));
+
+    running = true;               // keep sampling while visible (idle sway is continuous)
+    requestAnimationFrame(frame);
+  }
+  wake();
+})();
+
+/* ==========================================================================
+   3. SELECTED WORK — projects with 3D fly-in, scroll "drum" curve, pointer tilt
+   ========================================================================== */
+const grid = document.querySelector('#work-grid');
 let workCardObserver = null;
-let activeProjectId = portfolioProjects[0]?.id ?? null;
+const isPhone = () => window.matchMedia('(max-width: 600px)').matches;
 
 function observeWorkCards() {
   workCardObserver?.disconnect();
@@ -23,28 +173,8 @@ function observeWorkCards() {
       entry.target.classList.add('is-visible');
       workCardObserver.unobserve(entry.target);
     });
-  }, { threshold: 0.14, rootMargin: '0px 0px -5% 0px' });
+  }, { threshold: 0.1, rootMargin: '0px 0px -4% 0px' });
   cards.forEach(card => workCardObserver.observe(card));
-}
-
-function openProject(id) {
-  const project = portfolioProjects.find(item => item.id === id);
-  if (!project) return;
-  activeProjectId = id;
-  dialogImage.src = project.image;
-  dialogImage.alt = `${project.brand} — ${project.title}`;
-  dialogTitle.textContent = `${project.brand} — ${project.title}`;
-  dialogCategory.textContent = project.category;
-  dialogDescription.textContent = project.description;
-  const projectIndex = portfolioProjects.findIndex(item => item.id === id);
-  dialogCounter.textContent = `${String(projectIndex + 1).padStart(2, '0')} / ${String(portfolioProjects.length).padStart(2, '0')}`;
-  if (!dialog.open) dialog.showModal();
-}
-
-function moveProject(direction) {
-  const currentIndex = portfolioProjects.findIndex(item => item.id === activeProjectId);
-  const nextIndex = (currentIndex + direction + portfolioProjects.length) % portfolioProjects.length;
-  openProject(portfolioProjects[nextIndex].id);
 }
 
 function renderProjects(filter = 'All') {
@@ -52,59 +182,54 @@ function renderProjects(filter = 'All') {
   workCardObserver?.disconnect();
 
   grid.innerHTML = items.map(project => `
-    <article class="work-card" tabindex="0" role="button" aria-haspopup="dialog"
-      aria-label="View ${project.brand} ${project.title}" data-id="${project.id}">
-      <div class="work-card-shell">
-        <div class="work-image">
-          <img src="${project.image}" alt="${project.brand} — ${project.title}" loading="lazy" decoding="async">
-          <span class="work-image-index">${String(project.id).padStart(2, '0')}</span>
-          <span class="work-open-label">EXPLORE PROJECT <b>↗</b></span>
-        </div>
-        <div class="work-meta">
-          <div><h3>${project.brand}</h3><p>${project.title}</p></div>
-          <span>${project.category}</span>
+    <article class="work-card" data-id="${project.id}">
+      <div class="work-depth">
+        <div class="work-card-shell">
+          <div class="work-stack">
+            <span class="work-plate" aria-hidden="true"></span>
+            <div class="work-image">
+              <img src="${project.image}" alt="${project.brand} — ${project.title}" loading="lazy" decoding="async">
+            </div>
+            <span class="work-glare" aria-hidden="true"></span>
+            <span class="work-image-index">${String(project.id).padStart(2, '0')}</span>
+          </div>
+          <div class="work-meta">
+            <div><h3>${project.brand}</h3><p>${project.title}</p></div>
+            <span>${project.category}</span>
+          </div>
         </div>
       </div>
     </article>`).join('');
 
   const desktopFlights = [
-    [-420, -260, -15], [0, -420, 11], [420, -260, 15],
-    [-500, 0, -17], [0, 440, 8], [500, 0, 17],
-    [-420, 270, -13], [0, 430, 10], [420, 270, 14]
+    [-480, -300, -16, 40], [0, -460, 10, 0], [480, -300, 16, -40],
+    [-560, 0, -18, 46], [0, 480, 8, 0], [560, 0, 18, -46],
+    [-480, 300, -14, 40], [0, 460, 10, 0], [480, 300, 15, -40]
   ];
   const mobileFlights = [
-    [-180, -230, -10], [180, -250, 9], [-190, -120, -12],
-    [190, -100, 11], [-180, 80, -9], [180, 100, 10],
-    [-170, 200, -8], [170, 210, 8], [0, 250, 6]
+    [-150, -120, -10, 34], [150, -120, 9, -34], [-160, -60, -12, 36],
+    [160, -50, 11, -36], [-150, 60, -9, 32], [150, 70, 10, -32],
+    [-140, 110, -8, 30], [140, 120, 8, -30], [0, 150, 6, 0]
   ];
-  const flights = window.matchMedia('(max-width: 600px)').matches ? mobileFlights : desktopFlights;
+  const flights = isPhone() ? mobileFlights : desktopFlights;
 
-  grid.querySelectorAll('.work-card').forEach(card => {
-    const projectId = Number(card.dataset.id);
-    const projectIndex = portfolioProjects.findIndex(item => item.id === projectId);
-    const [flyX, flyY, flyRotate] = flights[projectIndex % flights.length];
+  grid.querySelectorAll('.work-card').forEach((card, order) => {
+    const projectIndex = portfolioProjects.findIndex(item => item.id === Number(card.dataset.id));
+    const [flyX, flyY, flyRotate, flyRY] = flights[projectIndex % flights.length];
     card.style.setProperty('--entry-x', `${flyX}px`);
     card.style.setProperty('--entry-y', `${flyY}px`);
     card.style.setProperty('--entry-rotate', `${flyRotate}deg`);
-    card.style.setProperty('--entry-delay', `${items.findIndex(item => item.id === projectId) * 95}ms`);
+    card.style.setProperty('--entry-ry', `${flyRY}deg`);
+    card.style.setProperty('--entry-delay', `${(order % 3) * 110 + Math.floor(order / 3) * 60}ms`);
 
     const shell = card.querySelector('.work-card-shell');
-    const open = () => openProject(projectId);
-    card.addEventListener('click', open);
-    card.addEventListener('keydown', event => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        open();
-      }
-    });
-
-    if (window.matchMedia('(pointer: fine)').matches && !reducedMotion) {
+    if (finePointer && !reducedMotion) {
       shell.addEventListener('pointermove', event => {
         const rect = shell.getBoundingClientRect();
         const x = (event.clientX - rect.left) / rect.width;
         const y = (event.clientY - rect.top) / rect.height;
-        shell.style.setProperty('--tilt-x', `${(0.5 - y) * 8}deg`);
-        shell.style.setProperty('--tilt-y', `${(x - 0.5) * 10}deg`);
+        shell.style.setProperty('--tilt-x', `${(0.5 - y) * 12}deg`);
+        shell.style.setProperty('--tilt-y', `${(x - 0.5) * 16}deg`);
         shell.style.setProperty('--shine-x', `${x * 100}%`);
         shell.style.setProperty('--shine-y', `${y * 100}%`);
       });
@@ -116,7 +241,31 @@ function renderProjects(filter = 'All') {
   });
 
   observeWorkCards();
+  updateDrum();
 }
+
+/* scroll-linked 3D "drum": cards curve away from the centre of the viewport */
+let drumTicking = false;
+function updateDrum() {
+  drumTicking = false;
+  if (reducedMotion || !grid) return;
+  const vh = window.innerHeight;
+  const gridTop = grid.getBoundingClientRect().top;
+  if (gridTop > vh + 400 || gridTop + grid.offsetHeight < -400) return;
+  grid.querySelectorAll('.work-card').forEach(card => {
+    const centre = gridTop + card.offsetTop + card.offsetHeight / 2;
+    const sx = clamp((centre - vh / 2) / (vh * 0.62), -1, 1);
+    const depth = card.firstElementChild;
+    depth.style.setProperty('--sx', sx.toFixed(3));
+    depth.style.setProperty('--sa', Math.abs(sx).toFixed(3));
+  });
+}
+window.addEventListener('scroll', () => {
+  if (drumTicking) return;
+  drumTicking = true;
+  requestAnimationFrame(updateDrum);
+}, { passive: true });
+window.addEventListener('resize', () => { if (!drumTicking) { drumTicking = true; requestAnimationFrame(updateDrum); } });
 
 renderProjects();
 document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
@@ -124,16 +273,10 @@ document.querySelectorAll('.filter').forEach(button => button.addEventListener('
   button.classList.add('is-active');
   renderProjects(button.dataset.filter);
 }));
-document.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
-document.querySelector('#dialog-prev').addEventListener('click', () => moveProject(-1));
-document.querySelector('#dialog-next').addEventListener('click', () => moveProject(1));
-dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-dialog.addEventListener('keydown', event => {
-  if (event.key === 'ArrowLeft') { event.preventDefault(); moveProject(-1); }
-  if (event.key === 'ArrowRight') { event.preventDefault(); moveProject(1); }
-});
 
-
+/* ==========================================================================
+   4. Navigation, reveals, contact, work progress
+   ========================================================================== */
 const menuButton = document.querySelector('.menu-button');
 const navigation = document.querySelector('.navigation');
 menuButton.addEventListener('click', () => {
@@ -183,66 +326,3 @@ if (workSection && workProgress) {
   }, { passive: true });
   updateGalleryScroll();
 }
-
-// Cinematic RAJA name reveal before the portfolio is uncovered.
-(() => {
-  const intro = document.querySelector('#name-intro');
-  const skip = document.querySelector('#intro-skip');
-  if (!intro) return;
-  let revealTimer = null;
-  const finish = () => {
-    if (intro.classList.contains('is-leaving')) return;
-    intro.classList.add('is-leaving');
-    document.body.classList.remove('intro-pending');
-    document.body.classList.add('intro-done');
-
-    // Start the portrait reveal only AFTER the name-intro overlay has fully left.
-    revealTimer = window.setTimeout(() => {
-      intro.remove();
-      const portraitScene = document.querySelector('#portrait-scene');
-      if (portraitScene) {
-        document.body.classList.add('portrait-reveal-start');
-        portraitScene.classList.add('is-revealing');
-      }
-    }, 1250);
-  };
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    finish();
-  } else {
-    window.setTimeout(finish, 2850);
-    skip?.addEventListener('click', finish, {once:true});
-    intro.addEventListener('click', event => {
-      if (event.target === intro) finish();
-    });
-  }
-})();
-
-// Pointer-driven 3D parallax for the original, unaltered portrait photo.
-(() => {
-  const scene = document.querySelector('#portrait-scene');
-  const frame = scene?.querySelector('.portrait-frame');
-  if (!scene || !frame) return;
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const finePointer = window.matchMedia('(pointer: fine)').matches;
-  if (reduce || !finePointer) return;
-  let bounds;
-  scene.addEventListener('pointerenter', () => { bounds = scene.getBoundingClientRect(); });
-  scene.addEventListener('pointermove', event => {
-    bounds ||= scene.getBoundingClientRect();
-    const nx = (event.clientX - bounds.left) / bounds.width - .5;
-    const ny = (event.clientY - bounds.top) / bounds.height - .5;
-    scene.style.setProperty('--tilt-x', `${-ny * 9}deg`);
-    scene.style.setProperty('--tilt-y', `${nx * 11}deg`);
-    scene.style.setProperty('--move-x', `${nx * 5}px`);
-    scene.style.setProperty('--move-y', `${ny * 4}px`);
-    scene.style.setProperty('--pointer-x', `${(nx + .5) * 100}%`);
-    scene.style.setProperty('--pointer-y', `${(ny + .5) * 100}%`);
-  });
-  scene.addEventListener('pointerleave', () => {
-    bounds = null;
-    scene.style.setProperty('--tilt-x', '0deg');
-    scene.style.setProperty('--tilt-y', '0deg');
-    scene.style.setProperty('--move-x', '0px');
-    scene.style.setProperty('--move-y', '0px');
-  });
-})();

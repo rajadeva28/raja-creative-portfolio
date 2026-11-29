@@ -14,11 +14,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+  <script>
+  /* Intro is scroll-driven. If scripts fail to boot, never leave the visitor locked out. */
+  (function(d){d.classList.add('js','intro-pending');
+    setTimeout(function(){if(!window.__introReady){d.classList.remove('intro-pending');d.classList.add('intro-done');var n=document.getElementById('name-intro');if(n)n.remove();}},6000);
+  })(document.documentElement);
+</script>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body class="intro-pending">
-  <div class="name-intro" id="name-intro" aria-label="Raja S, creative designer and developer">
+<body>
+  <div class="name-intro" id="name-intro" aria-label="Raja S, creative designer and developer. Scroll to enter.">
+    <div class="intro-plate"></div>
     <div class="intro-grain"></div>
+    <div class="intro-rings" aria-hidden="true"><i></i><i></i></div>
     <div class="intro-topline"><span>INDEPENDENT CREATIVE PORTFOLIO</span><span>CHENNAI · INDIA</span></div>
     <div class="intro-center">
       <div class="intro-emblem"><span></span><b>R</b></div>
@@ -27,8 +35,15 @@
       <div class="intro-rule"><span></span></div>
       <p class="intro-role">CREATIVE DESIGNER <b>✳</b> DEVELOPER</p>
     </div>
-    <div class="intro-bottom"><span>DESIGN · TECHNOLOGY · STORYTELLING</span><span>SCROLL TO EXPLORE ↓</span></div>
+    <div class="intro-controls">
+    <button class="intro-cue" id="intro-cue" type="button" aria-label="Scroll to enter the portfolio">
+      <span class="intro-cue-mouse" aria-hidden="true"></span>
+      <span><span class="cue-mouse-text">SCROLL TO ENTER</span><span class="cue-touch">SWIPE UP TO ENTER</span></span>
+    </button>
+    <div class="intro-bottom"><span>DESIGN · TECHNOLOGY · STORYTELLING</span></div>
     <button class="intro-skip" id="intro-skip" type="button">SKIP INTRO ↗</button>
+    </div>
+    <div class="intro-progress" aria-hidden="true"></div>
   </div>
   <div class="noise" aria-hidden="true"></div>
   <header class="header">
@@ -42,29 +57,34 @@
   <main id="top">
     <section class="hero">
       <div class="hero-grid">
-        <div class="hero-copy reveal">
+        <div class="hero-copy">
           <p class="kicker"><span></span> INDEPENDENT CREATIVE PORTFOLIO · 2026</p>
           <h1>Designing<br>with <em>intent.</em></h1>
           <p class="hero-description">I'm Raja — a creative designer and developer shaping ideas into memorable visuals and useful digital experiences.</p>
-          <div class="hero-buttons"><a class="button button-gold" href="#work">Explore selected work <span>↘</span></a><a class="underlined-link" href="#about">Discover my story <span>↗</span></a></div>
+          <div class="hero-buttons"><a class="button button-gold" href="#work">View selected work <span>↘</span></a><a class="underlined-link" href="#about">Discover my story <span>↗</span></a></div>
         </div>
-        <div class="hero-image-wrap reveal" id="portrait-scene">
-          <div class="portrait-aura" aria-hidden="true"></div>
-          <div class="portrait-orbit orbit-one" aria-hidden="true"></div>
-          <div class="portrait-orbit orbit-two" aria-hidden="true"></div>
-          <span class="portrait-spark spark-one" aria-hidden="true"></span>
-          <span class="portrait-spark spark-two" aria-hidden="true"></span>
-          <div class="portrait-frame">
-            <div class="portrait-photo-depth">
-              <img src="assets/raja-portrait.png" alt="Raja standing in front of a colourful graffiti wall">
+        <div class="hero-image-wrap" id="portrait-scene">
+          <div class="portrait-rig">
+            <div class="portrait-aura" aria-hidden="true"></div>
+            <div class="portrait-back back-2" aria-hidden="true"></div>
+            <div class="portrait-back back-1" aria-hidden="true"></div>
+            <div class="portrait-orbit orbit-two" aria-hidden="true"></div>
+            <div class="portrait-frame">
+              <div class="portrait-photo"><img src="assets/raja-portrait.png" alt="Raja standing in front of a colourful graffiti wall" width="864" height="1184" decoding="async" fetchpriority="high"></div>
+              <div class="portrait-light-sweep" aria-hidden="true"></div>
             </div>
-            <div class="portrait-light-sweep" aria-hidden="true"></div>
+            <div class="portrait-orbit orbit-one" aria-hidden="true"></div>
+            <span class="portrait-chip chip-a" aria-hidden="true">BRANDING</span>
+            <span class="portrait-chip chip-b" aria-hidden="true">PRINT</span>
+            <span class="portrait-chip chip-c" aria-hidden="true">UI / UX</span>
+            <span class="portrait-spark spark-one" aria-hidden="true"></span>
+            <span class="portrait-spark spark-two" aria-hidden="true"></span>
+            <div class="portrait-stamp"><span>R</span><small>CREATIVE<br>BY NATURE</small></div>
+            <div class="image-index">FIG. 01 — RAJA S.</div>
           </div>
-          <div class="portrait-stamp"><span>R</span><small>CREATIVE<br>BY NATURE</small></div>
-          <div class="image-index">FIG. 01 — RAJA S.</div>
         </div>
       </div>
-      <div class="hero-footer"><span>CHENNAI, INDIA</span><span>GRAPHIC DESIGN · DIGITAL · DEVELOPMENT</span><a href="#about">SCROLL TO EXPLORE ↓</a></div>
+      <div class="hero-footer"><span>CHENNAI, INDIA</span><span>GRAPHIC DESIGN · DIGITAL · DEVELOPMENT</span><a href="#about">SCROLL TO VIEW ↓</a></div>
     </section>
 
     <section class="about section-shell" id="about">
@@ -98,7 +118,7 @@
       <div class="exhibition-rail reveal">
         <span>01 — VISUAL STORIES</span>
         <div class="exhibition-progress" aria-hidden="true"><i id="work-progress-bar"></i></div>
-        <span>SCROLL TO EXPLORE <b>↓</b></span>
+        <span>SCROLL TO VIEW <b>↓</b></span>
       </div>
       <div class="exhibition-stage" id="exhibition-stage">
         <div class="exhibition-backdrop" aria-hidden="true">
@@ -176,14 +196,6 @@
     </section>
   </main>
 
-  <dialog class="project-dialog" id="project-dialog" aria-label="Project preview">
-    <div class="dialog-topline"><span>RAJA S. — SELECTED WORK</span><span id="dialog-counter" aria-live="polite">01 / 09</span></div>
-    <button class="dialog-close" aria-label="Close project preview" type="button">×</button>
-    <button class="dialog-nav dialog-prev" id="dialog-prev" type="button" aria-label="Previous project">←</button>
-    <img id="dialog-image" src="" alt="">
-    <button class="dialog-nav dialog-next" id="dialog-next" type="button" aria-label="Next project">→</button>
-    <div class="dialog-caption"><span id="dialog-category"></span><h3 id="dialog-title"></h3><p id="dialog-description"></p></div>
-  </dialog>
   <script src="config.js"></script>
   <script src="script.js"></script>
 </body>
