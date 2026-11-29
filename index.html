@@ -87,7 +87,26 @@
         <button class="filter" data-filter="Print Design">Print design</button>
         <button class="filter" data-filter="Advertising">Advertising</button>
       </div>
-      <div class="work-grid" id="work-grid" aria-live="polite"></div>
+      <div class="exhibition-intro reveal">
+        <div class="exhibition-copy">
+          <span class="exhibition-kicker">THE RAJA S. CREATIVE ARCHIVE</span>
+          <h3>Ideas made <em>visible.</em></h3>
+          <p>Nine selected pieces. Each one has its own story.</p>
+        </div>
+        <div class="exhibition-count"><strong>09</strong><span>SELECTED<br>PROJECTS</span></div>
+      </div>
+      <div class="exhibition-rail reveal">
+        <span>01 — VISUAL STORIES</span>
+        <div class="exhibition-progress" aria-hidden="true"><i id="work-progress-bar"></i></div>
+        <span>SCROLL TO EXPLORE <b>↓</b></span>
+      </div>
+      <div class="exhibition-stage" id="exhibition-stage">
+        <div class="exhibition-backdrop" aria-hidden="true">
+          <i class="gallery-ring ring-a"></i><i class="gallery-ring ring-b"></i>
+          <span class="gallery-cross cross-a">✳</span><span class="gallery-cross cross-b">✳</span>
+        </div>
+        <div class="work-grid" id="work-grid" aria-live="polite"></div>
+      </div>
     </section>
 
     <section class="capabilities section-shell" id="capabilities">
@@ -158,8 +177,11 @@
   </main>
 
   <dialog class="project-dialog" id="project-dialog" aria-label="Project preview">
-    <button class="dialog-close" aria-label="Close project preview">×</button>
+    <div class="dialog-topline"><span>RAJA S. — SELECTED WORK</span><span id="dialog-counter" aria-live="polite">01 / 09</span></div>
+    <button class="dialog-close" aria-label="Close project preview" type="button">×</button>
+    <button class="dialog-nav dialog-prev" id="dialog-prev" type="button" aria-label="Previous project">←</button>
     <img id="dialog-image" src="" alt="">
+    <button class="dialog-nav dialog-next" id="dialog-next" type="button" aria-label="Next project">→</button>
     <div class="dialog-caption"><span id="dialog-category"></span><h3 id="dialog-title"></h3><p id="dialog-description"></p></div>
   </dialog>
   <script src="config.js"></script>

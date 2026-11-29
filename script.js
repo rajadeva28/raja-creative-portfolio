@@ -5,65 +5,119 @@ const dialogImage = document.querySelector('#dialog-image');
 const dialogTitle = document.querySelector('#dialog-title');
 const dialogCategory = document.querySelector('#dialog-category');
 const dialogDescription = document.querySelector('#dialog-description');
+const dialogCounter = document.querySelector('#dialog-counter');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let workCardObserver = null;
+let activeProjectId = portfolioProjects[0]?.id ?? null;
 
-const workCardObserver = new IntersectionObserver(entries => entries.forEach(entry => {
-  if (entry.isIntersecting) {
-    entry.target.classList.add('is-visible');
-    workCardObserver.unobserve(entry.target);
-  }
-}), { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
 function observeWorkCards() {
-  document.querySelectorAll('.work-card:not(.is-visible)').forEach(card => workCardObserver.observe(card));
+  workCardObserver?.disconnect();
+  const cards = grid.querySelectorAll('.work-card');
+  if (reducedMotion || !('IntersectionObserver' in window)) {
+    cards.forEach(card => card.classList.add('is-visible'));
+    return;
+  }
+  workCardObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-visible');
+      workCardObserver.unobserve(entry.target);
+    });
+  }, { threshold: 0.14, rootMargin: '0px 0px -5% 0px' });
+  cards.forEach(card => workCardObserver.observe(card));
 }
-function renderProjects(filter = 'All') {
-  const items = portfolioProjects.filter(project => filter === 'All' || project.category === filter);
-  grid.innerHTML = items.map(project => `
-    <article class="work-card" tabindex="0" role="button" aria-label="View ${project.brand} ${project.title}" data-id="${project.id}">
-      <div class="work-image"><img src="${project.image}" alt="${project.brand} — ${project.title}" loading="lazy"></div>
-      <div class="work-meta"><div><h3>${project.brand}</h3><p>${project.title}</p></div><span>${project.category}</span></div>
-    </article>`).join('');
-  grid.querySelectorAll('.work-card').forEach((card, index) => {
-    const open = () => showProject(Number(card.dataset.id));
-    const flightPaths = [
-      [-360,-240,-13], [0,-340,10], [360,-230,14],
-      [-420,0,-16], [420,20,17], [-350,250,-12],
-      [0,340,9], [360,250,15], [-470,-170,-18]
-    ];
-    const [flyX,flyY,flyR] = flightPaths[index % flightPaths.length];
-    card.style.setProperty('--fly-x', `${flyX}px`);
-    card.style.setProperty('--fly-y', `${flyY}px`);
-    card.style.setProperty('--fly-r', `${flyR}deg`);
-    card.style.animationDelay = `${index * 105}ms`;
-    card.addEventListener('click', open);
-    card.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } });
-    if (!window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      card.addEventListener('pointermove', event => {
-        const r = card.getBoundingClientRect();
-        const x = (event.clientX - r.left) / r.width;
-        const y = (event.clientY - r.top) / r.height;
-        const rx = (0.5 - y) * 9;
-        const ry = (x - 0.5) * 11;
-        card.style.transform = `perspective(1000px) translateY(-5px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-        card.style.setProperty('--pointer-x', `${x * 100}%`);
-        card.style.setProperty('--pointer-y', `${y * 100}%`);
-      });
-      card.addEventListener('pointerleave', () => {
-        card.style.transform = '';
-      });
-    }
-  });
-  observeWorkCards();
-}
-function showProject(id) {
+
+function openProject(id) {
   const project = portfolioProjects.find(item => item.id === id);
   if (!project) return;
+  activeProjectId = id;
   dialogImage.src = project.image;
   dialogImage.alt = `${project.brand} — ${project.title}`;
   dialogTitle.textContent = `${project.brand} — ${project.title}`;
   dialogCategory.textContent = project.category;
   dialogDescription.textContent = project.description;
-  dialog.showModal();
+  const projectIndex = portfolioProjects.findIndex(item => item.id === id);
+  dialogCounter.textContent = `${String(projectIndex + 1).padStart(2, '0')} / ${String(portfolioProjects.length).padStart(2, '0')}`;
+  if (!dialog.open) dialog.showModal();
 }
+
+function moveProject(direction) {
+  const currentIndex = portfolioProjects.findIndex(item => item.id === activeProjectId);
+  const nextIndex = (currentIndex + direction + portfolioProjects.length) % portfolioProjects.length;
+  openProject(portfolioProjects[nextIndex].id);
+}
+
+function renderProjects(filter = 'All') {
+  const items = portfolioProjects.filter(project => filter === 'All' || project.category === filter);
+  workCardObserver?.disconnect();
+
+  grid.innerHTML = items.map(project => `
+    <article class="work-card" tabindex="0" role="button" aria-haspopup="dialog"
+      aria-label="View ${project.brand} ${project.title}" data-id="${project.id}">
+      <div class="work-card-shell">
+        <div class="work-image">
+          <img src="${project.image}" alt="${project.brand} — ${project.title}" loading="lazy" decoding="async">
+          <span class="work-image-index">${String(project.id).padStart(2, '0')}</span>
+          <span class="work-open-label">EXPLORE PROJECT <b>↗</b></span>
+        </div>
+        <div class="work-meta">
+          <div><h3>${project.brand}</h3><p>${project.title}</p></div>
+          <span>${project.category}</span>
+        </div>
+      </div>
+    </article>`).join('');
+
+  const desktopFlights = [
+    [-420, -260, -15], [0, -420, 11], [420, -260, 15],
+    [-500, 0, -17], [0, 440, 8], [500, 0, 17],
+    [-420, 270, -13], [0, 430, 10], [420, 270, 14]
+  ];
+  const mobileFlights = [
+    [-180, -230, -10], [180, -250, 9], [-190, -120, -12],
+    [190, -100, 11], [-180, 80, -9], [180, 100, 10],
+    [-170, 200, -8], [170, 210, 8], [0, 250, 6]
+  ];
+  const flights = window.matchMedia('(max-width: 600px)').matches ? mobileFlights : desktopFlights;
+
+  grid.querySelectorAll('.work-card').forEach(card => {
+    const projectId = Number(card.dataset.id);
+    const projectIndex = portfolioProjects.findIndex(item => item.id === projectId);
+    const [flyX, flyY, flyRotate] = flights[projectIndex % flights.length];
+    card.style.setProperty('--entry-x', `${flyX}px`);
+    card.style.setProperty('--entry-y', `${flyY}px`);
+    card.style.setProperty('--entry-rotate', `${flyRotate}deg`);
+    card.style.setProperty('--entry-delay', `${items.findIndex(item => item.id === projectId) * 95}ms`);
+
+    const shell = card.querySelector('.work-card-shell');
+    const open = () => openProject(projectId);
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        open();
+      }
+    });
+
+    if (window.matchMedia('(pointer: fine)').matches && !reducedMotion) {
+      shell.addEventListener('pointermove', event => {
+        const rect = shell.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        shell.style.setProperty('--tilt-x', `${(0.5 - y) * 8}deg`);
+        shell.style.setProperty('--tilt-y', `${(x - 0.5) * 10}deg`);
+        shell.style.setProperty('--shine-x', `${x * 100}%`);
+        shell.style.setProperty('--shine-y', `${y * 100}%`);
+      });
+      shell.addEventListener('pointerleave', () => {
+        shell.style.setProperty('--tilt-x', '0deg');
+        shell.style.setProperty('--tilt-y', '0deg');
+      });
+    }
+  });
+
+  observeWorkCards();
+}
+
 renderProjects();
 document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
   document.querySelector('.filter.is-active')?.classList.remove('is-active');
@@ -71,7 +125,14 @@ document.querySelectorAll('.filter').forEach(button => button.addEventListener('
   renderProjects(button.dataset.filter);
 }));
 document.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
+document.querySelector('#dialog-prev').addEventListener('click', () => moveProject(-1));
+document.querySelector('#dialog-next').addEventListener('click', () => moveProject(1));
 dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+dialog.addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft') { event.preventDefault(); moveProject(-1); }
+  if (event.key === 'ArrowRight') { event.preventDefault(); moveProject(1); }
+});
+
 
 const menuButton = document.querySelector('.menu-button');
 const navigation = document.querySelector('.navigation');
@@ -102,17 +163,25 @@ if (contactLinks.length) {
 }
 document.querySelector('#year').textContent = new Date().getFullYear();
 
-const workSection=document.querySelector('#work');
-const workProgress=document.querySelector('#work-progress-bar');
-if(workSection && workProgress){
- const updateWorkProgress=()=>{
-  const rect=workSection.getBoundingClientRect();
-  const total=workSection.offsetHeight-window.innerHeight;
-  const passed=Math.min(1,Math.max(0,-rect.top/Math.max(1,total)));
-  workProgress.style.width=`${passed*100}%`;
- };
- window.addEventListener('scroll',updateWorkProgress,{passive:true});
- updateWorkProgress();
+const workSection = document.querySelector('#work');
+const workProgress = document.querySelector('#work-progress-bar');
+const exhibitionStage = document.querySelector('#exhibition-stage');
+if (workSection && workProgress) {
+  let galleryTicking = false;
+  const updateGalleryScroll = () => {
+    const rect = workSection.getBoundingClientRect();
+    const total = Math.max(1, workSection.offsetHeight - window.innerHeight);
+    const progress = Math.min(1, Math.max(0, -rect.top / total));
+    workProgress.style.width = `${progress * 100}%`;
+    exhibitionStage?.style.setProperty('--gallery-shift', `${progress * -34}px`);
+    galleryTicking = false;
+  };
+  window.addEventListener('scroll', () => {
+    if (galleryTicking) return;
+    galleryTicking = true;
+    window.requestAnimationFrame(updateGalleryScroll);
+  }, { passive: true });
+  updateGalleryScroll();
 }
 
 // Cinematic RAJA name reveal before the portfolio is uncovered.
@@ -120,12 +189,22 @@ if(workSection && workProgress){
   const intro = document.querySelector('#name-intro');
   const skip = document.querySelector('#intro-skip');
   if (!intro) return;
+  let revealTimer = null;
   const finish = () => {
     if (intro.classList.contains('is-leaving')) return;
     intro.classList.add('is-leaving');
     document.body.classList.remove('intro-pending');
     document.body.classList.add('intro-done');
-    window.setTimeout(() => intro.remove(), 1300);
+
+    // Start the portrait reveal only AFTER the name-intro overlay has fully left.
+    revealTimer = window.setTimeout(() => {
+      intro.remove();
+      const portraitScene = document.querySelector('#portrait-scene');
+      if (portraitScene) {
+        document.body.classList.add('portrait-reveal-start');
+        portraitScene.classList.add('is-revealing');
+      }
+    }, 1250);
   };
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     finish();
