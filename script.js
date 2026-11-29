@@ -137,3 +137,33 @@ if(workSection && workProgress){
     });
   }
 })();
+
+// Pointer-driven 3D parallax for the original, unaltered portrait photo.
+(() => {
+  const scene = document.querySelector('#portrait-scene');
+  const frame = scene?.querySelector('.portrait-frame');
+  if (!scene || !frame) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(pointer: fine)').matches;
+  if (reduce || !finePointer) return;
+  let bounds;
+  scene.addEventListener('pointerenter', () => { bounds = scene.getBoundingClientRect(); });
+  scene.addEventListener('pointermove', event => {
+    bounds ||= scene.getBoundingClientRect();
+    const nx = (event.clientX - bounds.left) / bounds.width - .5;
+    const ny = (event.clientY - bounds.top) / bounds.height - .5;
+    scene.style.setProperty('--tilt-x', `${-ny * 9}deg`);
+    scene.style.setProperty('--tilt-y', `${nx * 11}deg`);
+    scene.style.setProperty('--move-x', `${nx * 5}px`);
+    scene.style.setProperty('--move-y', `${ny * 4}px`);
+    scene.style.setProperty('--pointer-x', `${(nx + .5) * 100}%`);
+    scene.style.setProperty('--pointer-y', `${(ny + .5) * 100}%`);
+  });
+  scene.addEventListener('pointerleave', () => {
+    bounds = null;
+    scene.style.setProperty('--tilt-x', '0deg');
+    scene.style.setProperty('--tilt-y', '0deg');
+    scene.style.setProperty('--move-x', '0px');
+    scene.style.setProperty('--move-y', '0px');
+  });
+})();
