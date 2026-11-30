@@ -154,125 +154,164 @@ const smooth = t => t * t * (3 - 2 * t);
 })();
 
 /* ==========================================================================
-   3. SELECTED WORK — projects with 3D fly-in, scroll "drum" curve, pointer tilt
+   3. PROJECT UNIVERSE — designs float around a 3D portal core.
+      Point at a card: the core turns to it, a beam links them, the card steps forward.
+      Phones: the card nearest the screen centre is picked as you scroll. Select a card to open it.
    ========================================================================== */
-const grid = document.querySelector('#work-grid');
-let workCardObserver = null;
-const isPhone = () => window.matchMedia('(max-width: 600px)').matches;
+(() => {
+  const stage = document.querySelector('#s4-stage');
+  const section = document.querySelector('#work');
+  const deck = document.querySelector('#s4-deck');
+  const core = document.querySelector('#s4-core');
+  const rig = document.querySelector('#core-rig');
+  const beam = document.querySelector('#s4-beam');
+  const beamPath = document.querySelector('#beam-path');
+  const beamGlow = document.querySelector('#beam-glow');
+  const viewer = document.querySelector('#viewer');
+  if (!stage || !deck) return;
 
-function observeWorkCards() {
-  workCardObserver?.disconnect();
-  const cards = grid.querySelectorAll('.work-card');
-  if (reducedMotion || !('IntersectionObserver' in window)) {
-    cards.forEach(card => card.classList.add('is-visible'));
-    return;
+  /* card position on the stage: [x%, y%, width%, depth, tilt°] */
+  const AT = {
+    1: [11, 58, 13, 1, -3], 2: [50, 93, 11, 1.4, 0], 3: [24, 83, 16, 1.3, -3],
+    4: [89, 58, 13, 1, 3], 5: [72, 57, 10.5, .85, -2], 6: [76, 82, 18, 1.3, 3],
+    7: [28, 57, 10.5, .85, 2], 8: [66, 41, 18, .7, 2], 9: [34, 41, 18, .7, -2]
+  };
+  const phone = () => window.matchMedia('(max-width: 760px)').matches;
+  const items = portfolioProjects.slice().sort((p, q) => AT[p.id][3] - AT[q.id][3]);
+
+  items.forEach(p => {
+    const [x, y, w, d, rot] = AT[p.id];
+    const li = document.createElement('li');
+    li.className = 'g-pos';
+    li.dataset.id = p.id;
+    li.style.cssText = `--x:${x};--y:${y};--w:${w};--d:${d};--n:${p.id};z-index:${d <= .85 ? 4 : 6}`;
+    li.innerHTML = `<div class="g-mat"><button class="g-card" type="button" style="rotate:${rot}deg" aria-label="Open ${p.brand}, ${p.title}"><img src="${p.image}" alt="${p.brand}, ${p.title}" loading="lazy" decoding="async"><span class="g-cap"><b>${p.brand}</b><span>${p.title}</span></span></button></div>`;
+    deck.appendChild(li);
+  });
+  const cards = [...deck.querySelectorAll('.g-pos')];
+
+  /* ---- viewer (click to open, prev / next) ---- */
+  const byId = portfolioProjects.slice().sort((p, q) => p.id - q.id);
+  let viewIndex = 0;
+  function showProject(i) {
+    viewIndex = (i + byId.length) % byId.length;
+    const p = byId[viewIndex];
+    viewer.querySelector('#viewer-img').src = p.image;
+    viewer.querySelector('#viewer-img').alt = `${p.brand}, ${p.title}`;
+    viewer.querySelector('#viewer-title').textContent = `${p.brand} — ${p.title}`;
+    viewer.querySelector('#viewer-cat').textContent = `${String(p.id).padStart(2, '0')} · ${p.category}`;
+    viewer.querySelector('#viewer-desc').textContent = p.description;
   }
-  workCardObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add('is-visible');
-      workCardObserver.unobserve(entry.target);
+  cards.forEach(li => li.querySelector('button').addEventListener('click', () => {
+    showProject(byId.findIndex(p => p.id === Number(li.dataset.id)));
+    if (typeof viewer.showModal === 'function') viewer.showModal(); else viewer.setAttribute('open', '');
+  }));
+  viewer.querySelector('.viewer-close').addEventListener('click', () => viewer.close());
+  viewer.querySelector('.viewer-prev').addEventListener('click', () => showProject(viewIndex - 1));
+  viewer.querySelector('.viewer-next').addEventListener('click', () => showProject(viewIndex + 1));
+  viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
+  viewer.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') showProject(viewIndex - 1);
+    if (e.key === 'ArrowRight') showProject(viewIndex + 1);
+  });
+
+  /* ---- entrance ---- */
+  if (reducedMotion || !('IntersectionObserver' in window)) {
+    stage.classList.add('is-live'); cards.forEach(li => li.classList.add('in'));
+  } else {
+    const once = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { stage.classList.add('is-live'); once.disconnect(); } }, { threshold: 0.4 });
+    once.observe(stage);
+    const per = new IntersectionObserver(es => es.forEach(e => {      /* phones: each card flies in as it arrives */
+      if (!e.isIntersecting) return;
+      e.target.style.setProperty('--td', `${(cards.indexOf(e.target) % 2) * 0.12}s`);
+      e.target.classList.add('in'); per.unobserve(e.target);
+    }), { threshold: 0.12 });
+    cards.forEach(li => per.observe(li));
+  }
+
+  /* ---- selection: core looks at the card, beam links them ---- */
+  let selected = null, leaveTimer = 0;
+  const pt = { x: 0, y: 0, sx: 0, sy: 0 };
+  addEventListener('pointermove', e => { pt.x = e.clientX / innerWidth * 2 - 1; pt.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+
+  function aim() {
+    if (!selected) return;
+    const cr = core.getBoundingClientRect();
+    const r = selected.querySelector('.g-card').getBoundingClientRect();
+    const cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
+    const tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+    const dx = tx - cx, dy = ty - cy;
+    rig.style.setProperty('--cry', `${clamp(dx / 260 * 20, -34, 34).toFixed(1)}deg`);
+    rig.style.setProperty('--crx', `${clamp(-dy / 260 * 16, -26, 26).toFixed(1)}deg`);
+    if (phone()) return;
+    const sr = stage.getBoundingClientRect();
+    const len = Math.hypot(dx, dy) || 1;
+    const mx = (cx + tx) / 2 - sr.left, my = (cy + ty) / 2 - sr.top - len * 0.16;
+    const d = `M${(cx - sr.left).toFixed(1)} ${(cy - sr.top).toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${(tx - sr.left).toFixed(1)} ${(ty - sr.top).toFixed(1)}`;
+    beamPath.setAttribute('d', d); beamGlow.setAttribute('d', d);
+  }
+  function select(li, soft = false) {
+    clearTimeout(leaveTimer);
+    if (selected && selected !== li) selected.classList.remove('is-selected', 'is-soft');
+    selected = li;
+    li.classList.add('is-selected'); li.classList.toggle('is-soft', soft);
+    deck.classList.add('has-sel'); stage.classList.add('has-focus');
+    aim(); if (!phone()) beam.classList.add('on');
+  }
+  function release(delay = 140) {
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(() => {
+      selected?.classList.remove('is-selected', 'is-soft'); selected = null;
+      deck.classList.remove('has-sel'); stage.classList.remove('has-focus'); beam.classList.remove('on');
+    }, delay);
+  }
+  if (finePointer) {
+    cards.forEach(li => {
+      li.addEventListener('pointerenter', () => select(li));
+      li.addEventListener('pointerleave', () => release());
+      li.addEventListener('focusin', () => select(li));
+      li.addEventListener('focusout', () => release());
     });
-  }, { threshold: 0.1, rootMargin: '0px 0px -4% 0px' });
-  cards.forEach(card => workCardObserver.observe(card));
-}
+  }
+  /* phones: nearest card to the screen centre */
+  let pickTick = false;
+  function autoPick() {
+    pickTick = false;
+    if (!phone() || finePointer && window.innerWidth > 760) return;
+    const vh = innerHeight; let best = null, bestD = 1e9;
+    cards.forEach(li => {
+      const r = li.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return;
+      const dist = Math.abs(r.top + r.height / 2 - vh * 0.55);
+      if (dist < bestD) { bestD = dist; best = li; }
+    });
+    if (best && bestD < vh * 0.3 && best.classList.contains('in')) select(best, true); else if (selected) release(0);
+  }
+  addEventListener('scroll', () => { if (!pickTick) { pickTick = true; requestAnimationFrame(autoPick); } }, { passive: true });
 
-function renderProjects(filter = 'All') {
-  const items = portfolioProjects.filter(project => filter === 'All' || project.category === filter);
-  workCardObserver?.disconnect();
-
-  grid.innerHTML = items.map(project => `
-    <article class="work-card" data-id="${project.id}">
-      <div class="work-depth">
-        <div class="work-card-shell">
-          <div class="work-stack">
-            <span class="work-plate" aria-hidden="true"></span>
-            <div class="work-image">
-              <img src="${project.image}" alt="${project.brand} — ${project.title}" loading="lazy" decoding="async">
-            </div>
-            <span class="work-glare" aria-hidden="true"></span>
-            <span class="work-image-index">${String(project.id).padStart(2, '0')}</span>
-          </div>
-          <div class="work-meta">
-            <div><h3>${project.brand}</h3><p>${project.title}</p></div>
-            <span>${project.category}</span>
-          </div>
-        </div>
-      </div>
-    </article>`).join('');
-
-  const desktopFlights = [
-    [-480, -300, -16, 40], [0, -460, 10, 0], [480, -300, 16, -40],
-    [-560, 0, -18, 46], [0, 480, 8, 0], [560, 0, 18, -46],
-    [-480, 300, -14, 40], [0, 460, 10, 0], [480, 300, 15, -40]
-  ];
-  const mobileFlights = [
-    [-150, -120, -10, 34], [150, -120, 9, -34], [-160, -60, -12, 36],
-    [160, -50, 11, -36], [-150, 60, -9, 32], [150, 70, 10, -32],
-    [-140, 110, -8, 30], [140, 120, 8, -30], [0, 150, 6, 0]
-  ];
-  const flights = isPhone() ? mobileFlights : desktopFlights;
-
-  grid.querySelectorAll('.work-card').forEach((card, order) => {
-    const projectIndex = portfolioProjects.findIndex(item => item.id === Number(card.dataset.id));
-    const [flyX, flyY, flyRotate, flyRY] = flights[projectIndex % flights.length];
-    card.style.setProperty('--entry-x', `${flyX}px`);
-    card.style.setProperty('--entry-y', `${flyY}px`);
-    card.style.setProperty('--entry-rotate', `${flyRotate}deg`);
-    card.style.setProperty('--entry-ry', `${flyRY}deg`);
-    card.style.setProperty('--entry-delay', `${(order % 3) * 110 + Math.floor(order / 3) * 60}ms`);
-
-    const shell = card.querySelector('.work-card-shell');
-    if (finePointer && !reducedMotion) {
-      shell.addEventListener('pointermove', event => {
-        const rect = shell.getBoundingClientRect();
-        const x = (event.clientX - rect.left) / rect.width;
-        const y = (event.clientY - rect.top) / rect.height;
-        shell.style.setProperty('--tilt-x', `${(0.5 - y) * 12}deg`);
-        shell.style.setProperty('--tilt-y', `${(x - 0.5) * 16}deg`);
-        shell.style.setProperty('--shine-x', `${x * 100}%`);
-        shell.style.setProperty('--shine-y', `${y * 100}%`);
+  /* ---- frame loop: pointer parallax + depth, only while the stage is on screen ---- */
+  let onScreen = false, running = false;
+  new IntersectionObserver(es => { onScreen = es[0].isIntersecting; if (onScreen) wake(); }, { rootMargin: '120px' }).observe(section);
+  function wake() { if (!running) { running = true; requestAnimationFrame(frame); } }
+  function frame() {
+    if (!onScreen) { running = false; return; }
+    pt.sx += (pt.x - pt.sx) * 0.1; pt.sy += (pt.y - pt.sy) * 0.1;
+    if (!phone() && !reducedMotion) {
+      const r = section.getBoundingClientRect();
+      const p = clamp(-r.top / Math.max(1, r.height - innerHeight));
+      cards.forEach(li => {
+        const d = parseFloat(li.style.getPropertyValue('--d'));
+        li.style.transform = `translate3d(${(-pt.sx * 30 * d).toFixed(1)}px,${(-pt.sy * 18 * d + (p - .5) * -60 * (d - .9)).toFixed(1)}px,${((d - 1) * 80).toFixed(1)}px)`;
       });
-      shell.addEventListener('pointerleave', () => {
-        shell.style.setProperty('--tilt-x', '0deg');
-        shell.style.setProperty('--tilt-y', '0deg');
-      });
-    }
-  });
-
-  observeWorkCards();
-  updateDrum();
-}
-
-/* scroll-linked 3D "drum": cards curve away from the centre of the viewport */
-let drumTicking = false;
-function updateDrum() {
-  drumTicking = false;
-  if (reducedMotion || !grid) return;
-  const vh = window.innerHeight;
-  const gridTop = grid.getBoundingClientRect().top;
-  if (gridTop > vh + 400 || gridTop + grid.offsetHeight < -400) return;
-  grid.querySelectorAll('.work-card').forEach(card => {
-    const centre = gridTop + card.offsetTop + card.offsetHeight / 2;
-    const sx = clamp((centre - vh / 2) / (vh * 0.62), -1, 1);
-    const depth = card.firstElementChild;
-    depth.style.setProperty('--sx', sx.toFixed(3));
-    depth.style.setProperty('--sa', Math.abs(sx).toFixed(3));
-  });
-}
-window.addEventListener('scroll', () => {
-  if (drumTicking) return;
-  drumTicking = true;
-  requestAnimationFrame(updateDrum);
-}, { passive: true });
-window.addEventListener('resize', () => { if (!drumTicking) { drumTicking = true; requestAnimationFrame(updateDrum); } });
-
-renderProjects();
-document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
-  document.querySelector('.filter.is-active')?.classList.remove('is-active');
-  button.classList.add('is-active');
-  renderProjects(button.dataset.filter);
-}));
+      if (selected) aim();
+      else {                                            /* idle: the core follows your pointer */
+        rig.style.setProperty('--cry', `${(pt.sx * 14).toFixed(1)}deg`);
+        rig.style.setProperty('--crx', `${(-pt.sy * 10).toFixed(1)}deg`);
+      }
+    } else if (phone() && selected) aim();
+    requestAnimationFrame(frame);
+  }
+  addEventListener('resize', () => { if (!phone()) cards.forEach(li => li.classList.remove('in')); else cards.forEach(li => li.classList.add('in')); });
+})();
 
 /* ==========================================================================
    4. Navigation, reveals, contact, work progress
@@ -306,23 +345,33 @@ if (contactLinks.length) {
 }
 document.querySelector('#year').textContent = new Date().getFullYear();
 
-const workSection = document.querySelector('#work');
-const workProgress = document.querySelector('#work-progress-bar');
-const exhibitionStage = document.querySelector('#exhibition-stage');
-if (workSection && workProgress) {
-  let galleryTicking = false;
-  const updateGalleryScroll = () => {
-    const rect = workSection.getBoundingClientRect();
-    const total = Math.max(1, workSection.offsetHeight - window.innerHeight);
-    const progress = Math.min(1, Math.max(0, -rect.top / total));
-    workProgress.style.width = `${progress * 100}%`;
-    exhibitionStage?.style.setProperty('--gallery-shift', `${progress * -34}px`);
-    galleryTicking = false;
-  };
-  window.addEventListener('scroll', () => {
-    if (galleryTicking) return;
-    galleryTicking = true;
-    window.requestAnimationFrame(updateGalleryScroll);
-  }, { passive: true });
-  updateGalleryScroll();
-}
+
+/* Contact portrait: same 3D photo as the hero, pointer tilt + idle sway */
+(() => {
+  const wrap = document.querySelector('#contact-portrait');
+  const rig = wrap && wrap.querySelector('.cportrait-rig');
+  if (!rig) return;
+  let tx = 0, ty = 0, cx = 0, cy = 0, visible = false, running = false;
+  if (!reducedMotion) {
+    wrap.addEventListener('pointermove', e => {
+      const r = wrap.getBoundingClientRect();
+      tx = clamp((e.clientX - r.left) / r.width, 0, 1) - .5;
+      ty = clamp((e.clientY - r.top) / r.height, 0, 1) - .5;
+      wake();
+    });
+    wrap.addEventListener('pointerleave', () => { tx = 0; ty = 0; wake(); });
+  }
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) wake(); }, { threshold: 0 }).observe(wrap);
+  function wake() { if (!running && visible) { running = true; requestAnimationFrame(frame); } }
+  function frame(now) {
+    running = false;
+    if (!visible) return;
+    const sway = reducedMotion ? 0 : Math.sin(now / 1000 * .75) * 5;
+    cx += (tx - cx) * .09; cy += (ty - cy) * .09;
+    rig.style.setProperty('--tilt-y', (cx * 24 + sway).toFixed(2) + 'deg');
+    rig.style.setProperty('--tilt-x', (-cy * 18).toFixed(2) + 'deg');
+    rig.style.setProperty('--px', (cx * 2).toFixed(3));
+    rig.style.setProperty('--py', (cy * 2).toFixed(3));
+    running = true; requestAnimationFrame(frame);
+  }
+})();

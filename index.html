@@ -98,34 +98,35 @@
       </div>
     </section>
 
-    <section class="work-section section-shell" id="work">
-      <div class="section-label">02 <span>SELECTED WORK</span></div>
-      <div class="section-title-row reveal"><div><p class="eyebrow">A SELECTION FROM MY DESIGN PRACTICE</p><h2>Work that <em>speaks.</em></h2></div><p class="section-note">Branding, print and advertising projects from the supplied work archive.</p></div>
-      <div class="filters" role="group" aria-label="Filter portfolio projects">
-        <button class="filter is-active" data-filter="All">All projects <span>09</span></button>
-        <button class="filter" data-filter="Branding">Branding</button>
-        <button class="filter" data-filter="Print Design">Print design</button>
-        <button class="filter" data-filter="Advertising">Advertising</button>
-      </div>
-      <div class="exhibition-intro reveal">
-        <div class="exhibition-copy">
-          <span class="exhibition-kicker">THE RAJA S. CREATIVE ARCHIVE</span>
-          <h3>Ideas made <em>visible.</em></h3>
-          <p>Nine selected pieces. Each one has its own story.</p>
+    <section class="s4" id="work" aria-labelledby="s4-title">
+      <div class="s4-stage" id="s4-stage">
+        <div class="s4-plate" aria-hidden="true">
+          <i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i>
+          <i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i>
         </div>
-        <div class="exhibition-count"><strong>09</strong><span>SELECTED<br>PROJECTS</span></div>
-      </div>
-      <div class="exhibition-rail reveal">
-        <span>01 — VISUAL STORIES</span>
-        <div class="exhibition-progress" aria-hidden="true"><i id="work-progress-bar"></i></div>
-        <span>SCROLL TO VIEW <b>↓</b></span>
-      </div>
-      <div class="exhibition-stage" id="exhibition-stage">
-        <div class="exhibition-backdrop" aria-hidden="true">
-          <i class="gallery-ring ring-a"></i><i class="gallery-ring ring-b"></i>
-          <span class="gallery-cross cross-a">✳</span><span class="gallery-cross cross-b">✳</span>
+        <div class="s4-copy">
+          <p class="s4-eyebrow">02 — SELECTED WORK</p>
+          <h2 id="s4-title">Work that <em>speaks.</em></h2>
+          <p>Branding, print and advertising projects. Point at any card and the portal locks onto it. Select it to open.</p>
         </div>
-        <div class="work-grid" id="work-grid" aria-live="polite"></div>
+        <div class="s4-core" id="s4-core" aria-hidden="true">
+          <i class="core-halo"></i>
+          <i class="core-glow"></i>
+          <div class="core-rig" id="core-rig">
+            <i class="core-ring cr-a"><b></b></i>
+            <i class="core-ring cr-b"><b></b></i>
+            <i class="core-ring cr-c"><b></b></i>
+            <div class="core-r"><div class="r-spin"><span class="rl" style="--i:0">R</span><span class="rl" style="--i:1">R</span><span class="rl" style="--i:2">R</span><span class="rl" style="--i:3">R</span><span class="rl" style="--i:4">R</span><span class="rl" style="--i:5">R</span><span class="rl" style="--i:6">R</span><span class="rl" style="--i:7">R</span><span class="rl" style="--i:8">R</span><span class="rl" style="--i:9">R</span><span class="rl" style="--i:10">R</span><span class="rl" style="--i:11">R</span><span class="rl" style="--i:12">R</span><span class="rl" style="--i:13">R</span><span class="rl" style="--i:14">R</span><span class="rl" style="--i:15">R</span><span class="rl" style="--i:16">R</span><span class="rl" style="--i:17">R</span><span class="rl" style="--i:18">R</span><span class="rl" style="--i:19">R</span><span class="rl" style="--i:20">R</span><span class="rl" style="--i:21">R</span><span class="rl" style="--i:22">R</span><span class="rl" style="--i:23">R</span><span class="rl" style="--i:24">R</span><span class="rl" style="--i:25">R</span><span class="rl" style="--i:26">R</span><span class="rl" style="--i:27">R</span><span class="rl" style="--i:28">R</span><span class="rl" style="--i:29">R</span><span class="rl" style="--i:30">R</span><span class="rl" style="--i:31">R</span><span class="rl" style="--i:32">R</span><span class="rl" style="--i:33">R</span><span class="rl" style="--i:34">R</span><span class="rl" style="--i:35">R</span><span class="rl" style="--i:36">R</span><span class="rl" style="--i:37">R</span><span class="rl" style="--i:38">R</span><span class="rl" style="--i:39">R</span><span class="rf rf-front">R</span><span class="rf rf-back">R</span></div><i class="spk k1"></i><i class="spk k2"></i><i class="spk k3"></i><i class="spk k4"></i><i class="spk k5"></i><i class="spk k6"></i><i class="spk k7"></i><i class="spk k8"></i></div>
+          </div>
+          <i class="core-shadow"></i>
+        </div>
+        <svg class="s4-beam" id="s4-beam" aria-hidden="true">
+          <defs><filter id="beam-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5"/></filter></defs>
+          <path id="beam-glow" d="" fill="none" stroke="#d3b16f" stroke-width="6" opacity=".4" filter="url(#beam-blur)"/>
+          <path id="beam-path" d="" fill="none" stroke="#f4d890" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 9"/>
+          <circle r="4" fill="#fff1c4"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#beam-path"/></animateMotion></circle>
+        </svg>
+        <ul class="s4-deck" id="s4-deck"></ul>
       </div>
     </section>
 
@@ -184,17 +185,42 @@
       <div class="section-label">05 <span>JOURNEY</span></div>
       <div class="section-title-row reveal"><div><p class="eyebrow">THE EXPERIENCE SO FAR</p><h2>Learning by <em>making.</em></h2></div><p class="section-note">A snapshot of my education, professional experience and current product work.</p></div>
       <div class="journey-list">
-        <article class="journey-item reveal"><div class="journey-type">PROFESSIONAL EXPERIENCE</div><div class="journey-content"><h3>Graphic Designer</h3><p class="journey-place">Printing Press · Chennai</p><p>One year of hands-on work creating pamphlets, posters, banners, brochures, visiting cards and print-ready artwork.</p></div><span class="journey-date">1 YEAR</span></article>
+        <article class="journey-item reveal"><div class="journey-type">PROFESSIONAL EXPERIENCE</div><div class="journey-content"><h3>Graphic Designer</h3><p class="journey-place">Designing · Chennai</p><p>One year of hands-on work creating pamphlets, posters, banners, brochures, visiting cards and print-ready artwork.</p></div><span class="journey-date">1 YEAR</span></article>
         <article class="journey-item reveal"><div class="journey-type">EDUCATION</div><div class="journey-content"><h3>Bachelor of Visual Communication</h3><p class="journey-place">Bharathidasan University · 2020–2023</p><p>Academic foundation in visual storytelling, communication and design principles.</p></div><span class="journey-date">2020—23</span></article>
         <article class="journey-item reveal"><div class="journey-type">PRODUCT DEVELOPMENT</div><div class="journey-content"><h3>Rithan & Friends</h3><p class="journey-place">Android Application · Supabase</p><p>An ongoing app project involving Android development, backend integration and connected product features.</p></div><span class="journey-date">ONGOING</span></article>
       </div>
     </section>
 
     <section class="contact-section" id="contact">
-      <div class="contact-inner reveal"><p class="eyebrow">HAVE AN IDEA? LET'S MAKE IT REAL.</p><h2>Let's create<br>the <em>next thing.</em></h2><p class="contact-copy">For creative opportunities, collaborations and interesting projects, I'd love to hear from you.</p><div id="contact-actions" class="contact-actions"><span class="contact-hint">Add your email and social links in <code>config.js</code> to activate contact links.</span></div></div>
+      <div class="contact-grid"><div class="contact-inner reveal"><p class="eyebrow">HAVE AN IDEA? LET'S MAKE IT REAL.</p><h2>Let's create<br>the <em>next thing.</em></h2><p class="contact-copy">For creative opportunities, collaborations and interesting projects, I'd love to hear from you.</p><div id="contact-actions" class="contact-actions"><span class="contact-hint">Add your email and social links in <code>config.js</code> to activate contact links.</span></div></div><div class="contact-portrait reveal" id="contact-portrait"><div class="cportrait-rig">
+          <div class="portrait-aura" aria-hidden="true"></div>
+          <div class="portrait-back back-2" aria-hidden="true"></div>
+          <div class="portrait-back back-1" aria-hidden="true"></div>
+          <div class="portrait-orbit orbit-two" aria-hidden="true"></div>
+          <div class="portrait-frame">
+            <div class="portrait-photo"><img src="assets/raja-portrait.png" alt="Raja standing in front of a colourful graffiti wall" width="864" height="1184" loading="lazy" decoding="async"></div>
+            <div class="portrait-light-sweep" aria-hidden="true"></div>
+          </div>
+          <div class="portrait-orbit orbit-one" aria-hidden="true"></div>
+          <span class="portrait-chip chip-a" aria-hidden="true">BRANDING</span>
+          <span class="portrait-chip chip-b" aria-hidden="true">PRINT</span>
+          <span class="portrait-chip chip-c" aria-hidden="true">UI / UX</span>
+          <span class="portrait-spark spark-one" aria-hidden="true"></span>
+          <span class="portrait-spark spark-two" aria-hidden="true"></span>
+          <div class="portrait-stamp"><span>R</span><small>CREATIVE<br>BY NATURE</small></div>
+          <div class="image-index">FIG. 02 — RAJA S.</div>
+        </div></div></div>
       <footer class="footer"><a class="wordmark" href="#top">RAJA<span>.</span></a><span>© <span id="year">2026</span> RAJA S. · ALL RIGHTS RESERVED</span><a href="#top">BACK TO TOP ↑</a></footer>
     </section>
   </main>
+
+  <dialog class="viewer" id="viewer" aria-label="Project preview">
+    <button class="viewer-close" type="button" aria-label="Close preview">×</button>
+    <button class="viewer-nav viewer-prev" type="button" aria-label="Previous project">‹</button>
+    <button class="viewer-nav viewer-next" type="button" aria-label="Next project">›</button>
+    <img id="viewer-img" src="" alt="">
+    <div class="viewer-cap"><span id="viewer-cat"></span><h3 id="viewer-title"></h3><p id="viewer-desc"></p></div>
+  </dialog>
 
   <script src="config.js"></script>
   <script src="script.js"></script>
